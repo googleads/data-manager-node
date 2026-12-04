@@ -33,7 +33,7 @@ import {UserDataFormatter, Encoding} from '@google-ads/datamanager-util';
 import * as fs from 'fs';
 import * as yargs from 'yargs';
 
-const MAX_EVENTS_PER_REQUEST = 10000;
+const MAX_EVENTS_PER_REQUEST = 2000;
 
 interface Arguments {
   operating_account_type: string;
