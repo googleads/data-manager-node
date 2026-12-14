@@ -113,6 +113,39 @@ describe('UserDataFormatter', () => {
       expect(formatter.formatFamilyName('quinn, jr., dds')).to.equal('quinn');
       expect(formatter.formatFamilyName('Boardds')).to.equal('boardds');
       expect(formatter.formatFamilyName('lacparm')).to.equal('lacparm');
+      expect(formatter.formatFamilyName('Quinn III')).to.equal('quinn');
+      expect(formatter.formatFamilyName('Quinn IV')).to.equal('quinn');
+      expect(formatter.formatFamilyName('Quinn V')).to.equal('quinn');
+      expect(formatter.formatFamilyName('Quinnvi')).to.equal('quinnvi');
+      expect(formatter.formatFamilyName('Quinn Jr')).to.equal('quinn jr');
+      expect(formatter.formatFamilyName('Quinn jr. , sr.')).to.equal('quinn');
+      expect(formatter.formatFamilyName('Quinn jr.  , sr.')).to.equal('quinn');
+      expect(formatter.formatFamilyName('Quinn , jr.')).to.equal('quinn');
+      expect(
+        formatter.formatFamilyName(
+          'Quinn, Jr., Sr., 2nd, 3rd, II, III, IV, V, VI, CPA, DC, DDS, VM, JD, MD, PhD',
+        ),
+      ).to.equal('quinn');
+    });
+
+    it('should complete in linear time on large stacked suffixes', () => {
+      const stackedSuffixes = 'x' + ' ii'.repeat(10000);
+      const start = performance.now();
+      const formatted = formatter.formatFamilyName(stackedSuffixes);
+      const elapsedMs = performance.now() - start;
+
+      expect(formatted).to.equal('x');
+      expect(elapsedMs).to.be.lessThan(2000);
+    });
+
+    it('should not backtrack on stacked suffixes with a non-matching tail', () => {
+      const adversarial = 'x' + ' jr.  '.repeat(500) + 'zzz';
+      const start = performance.now();
+      const formatted = formatter.formatFamilyName(adversarial);
+      const elapsedMs = performance.now() - start;
+
+      expect(formatted).to.equal(adversarial);
+      expect(elapsedMs).to.be.lessThan(2000);
     });
 
     it('should throw an error for invalid family names', () => {
