@@ -19,6 +19,24 @@ import * as crypto from 'crypto';
  * @see {@link https://developers.google.com/google-ads/api/docs/conversions/upload-clicks#javascript}
  */
 export class UserDataFormatter {
+  private static readonly FAMILY_NAME_SUFFIXES = [
+    'iii',
+    'jr.',
+    'sr.',
+    '2nd',
+    '3rd',
+    'cpa',
+    'dds',
+    'phd',
+    'ii',
+    'iv',
+    'vi',
+    'dc',
+    'vm',
+    'jd',
+    'md',
+    'v',
+  ];
   formatEmailAddress(emailAddress: string): string {
     if (!emailAddress) {
       throw new Error('Email address is null or empty.');
@@ -104,22 +122,48 @@ export class UserDataFormatter {
       throw new Error('Family name is empty or blank.');
     }
 
-    let withoutSuffix = trimmedFamilyName;
-    const suffixPattern = new RegExp(
-      String.raw`
-            (?:,\s*|\s+)
-            (?:jr\.?|sr\.?|2nd|3rd|ii|iii|iv|v|vi|cpa|dc|dds|vm|jd|md|phd)
-            \s?$
-        `.replace(/\s+/g, ''), // Strip all whitespace for a single-line regex
-    );
-    while (suffixPattern.test(withoutSuffix)) {
-      withoutSuffix = withoutSuffix.replace(suffixPattern, '');
-    }
+    const withoutSuffix =
+      this.stripTrailingFamilyNameSuffixes(trimmedFamilyName);
 
     if (withoutSuffix === '') {
       throw new Error('Family name consists solely of a suffix.');
     }
     return withoutSuffix;
+  }
+
+  /**
+   * Strips all trailing family name suffixes in a single linear backward pass to avoid quadratic
+   * regex scans and backtracking.
+   */
+  private stripTrailingFamilyNameSuffixes(familyName: string): string {
+    let end = familyName.length;
+    while (end > 0) {
+      let suffixEnd = end;
+      while (suffixEnd > 0 && /\s/.test(familyName[suffixEnd - 1])) {
+        suffixEnd--;
+      }
+      const suffix = UserDataFormatter.FAMILY_NAME_SUFFIXES.find(s =>
+        familyName.endsWith(s, suffixEnd),
+      );
+      if (!suffix) {
+        break;
+      }
+
+      const suffixStart = suffixEnd - suffix.length;
+      let sepStart = suffixStart;
+      while (sepStart > 0 && /\s/.test(familyName[sepStart - 1])) {
+        sepStart--;
+      }
+
+      if (sepStart > 0 && familyName[sepStart - 1] === ',') {
+        end = sepStart - 1;
+      } else if (sepStart < suffixStart) {
+        end = sepStart;
+      } else {
+        break;
+      }
+    }
+    return familyName.slice(0, end).trimEnd();
   }
 
   formatRegionCode(regionCode: string): string {
